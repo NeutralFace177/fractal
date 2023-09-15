@@ -3,13 +3,14 @@ main();
 function main() {
 
     const canvas = document.getElementById("mainCanvas");
-    const gl = canvas.getContext('webgl');
+    const ctx = canvas.getContext('2d');
 
-    if (gl === null) {
+    if (ctx === null) {
         alert(
           "you got no webgl tf brower are u using!?!?",
         );
         return;
     }
+  
 
 }
