@@ -160,14 +160,16 @@ vec3 hsv2rgb(vec3 c) {
 }
 
 vec2 C_PI = vec2(M_PI,0.0);
+//xy, xy
+uniform vec4 region;
 out vec4 fragColor;
 
 void main() {
     //normalized coordinates, 1,1 is bottom left, 0,0 top right 
     vec2 coords = (gl_FragCoord.xy / vec2(1080, 720));
-    vec2 minxy = vec2(-1.8,0.005);
-    vec2 maxxy = vec2(-1.705,-0.081);
-    vec2 c = (maxxy-minxy)*coords + minxy;
+    //vec2 minxy = vec2(-1.8,0.005);
+    //vec2 maxxy = vec2(-1.705,-0.081);
+    vec2 c = (region.zw-region.xy)*coords + region.xy;
     vec2 z = c;
     c=z;
     int escapeIter = 0;
@@ -175,13 +177,14 @@ void main() {
     bool escapeFlag = false;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
         z = cmul(abs(z),abs(z)) + c;
-        if (cmag(z) > 200.0) {
+        if (cmag(z) > 2000.0) {
             escapeIter = i;
             escapeFlag = true;
         }
     }
     float escape = float(escapeIter)-log2(log(cmag(z))/log(2000.0));
-    fragColor = vec4(hsv2rgb(vec3(escape/45.0,3.0,escape/float(escapeIter))),1.0);
+    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(2000.0));
+    fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-pow(escape/float(maxIter),16.0))),1.0);
     if (!escapeFlag) {
         //fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
         fragColor = vec4(0.,0.,0.,1.);
