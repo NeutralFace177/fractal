@@ -42,11 +42,23 @@ var vertices = [
     1.0, -1.0, 0.0
 ];
 
-
 function main() {
 
     const canvas = document.getElementById("mainCanvas");
     const gl = canvas.getContext('webgl2');
+
+    function getMousePos(canvas, evt) {
+        var rect = canvas.getBoundingClientRect();
+        return {
+            x: evt.clientX - rect.left,
+            y: evt.clientY - rect.top
+        };
+    }
+    canvas.addEventListener('mousemove', function(evt) {
+        var mousePos = getMousePos(canvas, evt);
+        console.log('Mouse position: ' + mousePos.x + ',' + mousePos.y);
+    }, false);
+    //end stolen shi
 
     if (gl === null) {
         alert(
@@ -75,20 +87,10 @@ function main() {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.vertexAttribPointer(posAttrLocation, 3, gl.FLOAT, false, 0, 0);
-    /*
-console.log("Buffer:", posBuffer);
-console.log("Current program:", gl.getParameter(gl.CURRENT_PROGRAM));
-console.log("Bound buffer:", gl.getParameter(gl.ARRAY_BUFFER_BINDING));
-console.log("Attribute enabled:", gl.getVertexAttrib(posAttrLocation, gl.VERTEX_ATTRIB_ARRAY_ENABLED));
-console.log("Attribute size:", gl.getVertexAttrib(posAttrLocation, gl.VERTEX_ATTRIB_ARRAY_SIZE));
-console.log("Viewport:", gl.getParameter(gl.VIEWPORT));
-*/
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-/*
-console.log("WebGL version:", gl.getParameter(gl.VERSION));
-console.log("Program linked:", gl.getProgramParameter(program, gl.LINK_STATUS));
-console.log("Attribute location:", posAttrLocation);
-console.log("GL error:", gl.getError());
-console.log("Canvas dimensions:", canvas.width, canvas.height);
-*/
 }
+
+function update() {
+
+    
+};
