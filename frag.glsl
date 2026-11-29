@@ -173,7 +173,7 @@ void main() {
     vec2 z = c;
     c=z;
     int escapeIter = 0;
-    int maxIter=37;
+    int maxIter=int(64.0*sqrt(8.0)/abs(cmag(region.zw)+cmag(region.xy)));
     bool escapeFlag = false;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
         z = cmul(abs(z),abs(z)) + c;

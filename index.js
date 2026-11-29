@@ -167,6 +167,9 @@ class vec4 {
     this.y = a.y;
     this.z = a.z;
     this.w = a.w;
+    this.xy = new vec2(a.x,a.y);
+    this.xyz = new vec3(a.x,a.y,a.z);
+    this.zw = new vec2(a.z,a.w);
     return this;
   }
 }
