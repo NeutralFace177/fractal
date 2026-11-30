@@ -224,8 +224,8 @@ function main() {
         var mousePos = getMousePos(canvas, evt);
         var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         var nRegion = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
-        region.set(new vec4(nRegionTemp.x,nRegionTemp.y,nRegion.x,nRegion.y));
-        console.log(region.set(new vec4(nRegionTemp.x,nRegionTemp.y,nRegion.x,nRegion.y)));
+        region.set(new vec4(nRegionTemp.x,nRegion.y,nRegion.x,nRegionTemp.y));
+        console.log(region);
         console.log('Mouse position: ' + region.z + ',' + region.w);
         update();
     },false);
