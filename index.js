@@ -53,12 +53,12 @@ class vec2 {
   }
   addSelf(a,b) {
     if (arguments.length == 1) {
-        this.x -= a.x;
-        this.y -= a.y;
+        this.x += a.x;
+        this.y += a.y;
         return this;    
     }
-    this.x -= a;
-    this.y -= b;
+    this.x += a;
+    this.y += b;
     return this;
   }
   sub(a,b) {
@@ -257,19 +257,54 @@ class vec4 {
   add(b) {
     return new vec4(this.x+b.x,this.y+b.y,this.z+b.z, this.w+b.w);
   }
+  addSelf(a) {
+    this.x+=a.x;
+    this.y+=a.y;
+    this.z+=a.z;
+    this.w+=a.w;
+    return this;
+  }
   sub(b) {
     return new vec4(this.x-b.x,this.y-b.y,this.z-b.z, this.w-b.w);
+  }
+  subSelf(a) {
+    this.x-=a.x;
+    this.y-=a.y;
+    this.z-=a.z;
+    this.w-=a.w;
+    return this;
   }
   //component wise, not dot or cross
   mult(b) {
     return new vec4(this.x*b.x,this.y*b.y,this.z*b.z, this.w*b.w);
   }
+  multSelf(a) {
+    this.x*=a.x;
+    this.y*=a.y;
+    this.z*=a.z;
+    this.w*=a.w;
+    return this;
+  }
   div(b) {
     return new vec4(this.x/b.x, this.y/b.y, this.z/b.z, this.w/b.w);
+  }
+  divSelf(a) {
+    this.x/=a.x;
+    this.y/=a.y;
+    this.z/=a.z;
+    this.w/=a.w;
+    return this;
   }
   //component wise
   abs() {
     return new vec4(Math.abs(this.x),Math.abs(this.y),Math.abs(this.z),Math.abs(this.w));
+  }
+  absSelf() {
+    this.x = Math.abs(this.x);
+    this.y = Math.abs(this.y);
+    this.z = Math.abs(this.z);
+    this.w = Math.abs(this.w);
+    return this;
   }
   norm() {
     return Math.sqrt(this.x**2+this.y**2+this.z**2+this.w**2);
@@ -277,15 +312,52 @@ class vec4 {
   addC(c) {
     return new vec4(this.x+c, this.y+c,this.z+c,this.w+c);
   }
+  addCSelf(c) {
+    this.x+=c;
+    this.y+=c;
+    this.z+=c;
+    this.w+=c;
+    return this;
+  }
+  subC(c) {
+    return new vec4(this.x-c,this.y-c,this.z-c,this.w-c);
+  }
+  subCSelf(c) {
+    this.x-=c;
+    this.y-=c;
+    this.z-=c;
+    this.w-=c;
+  }
   divC(b) {
     return new vec4(this.x/b,this.y/b,this.z/b,this.w/b);
+  }
+  divCSelf(c) {
+    this.x/=c;
+    this.y/=c;
+    this.z/=c;
+    this.w/=c;
+    return this;
   }
   //component wise
   pow(a) {
     return new vec4(this.x**a,this.y**a,this.z**a,this.w**a);
   }
+  powSelf(c) {
+    this.x**=c;
+    this.y**=c;
+    this.z**=c;
+    this.w**=c;
+    return this;
+  }
   multC(c) {
     return new vec4(this.x*c,this.y*c,this.z*c,this.w*c);
+  }
+  multCSelf(c) {
+    this.x*=c;
+    this.y*=c;
+    this.z*=c;
+    this.w*=c;
+    return this;
   }
   set(a) {
     this.x = a.x;
@@ -333,6 +405,38 @@ var tempMousePos;
 var mouseDown = false;
 
 main();
+
+function regionSelectKeepAspectRatio(p1, p2, np1, np2, keepCenter) {
+  if (keepCenter) {
+    var a = p2.x-p1.x;
+    var b = p1.y-p2.y;
+    np1.set(p1);
+    np2.set(p2);
+    var canvasAspectRatio = canvas.width/canvas.height;
+    if (Math.abs(a/b) < canvasAspectRatio) {
+      np1.subSelf(new vec2(b*canvasAspectRatio-a,0).multC(0.5));
+      np2.addSelf(new vec2(b*canvasAspectRatio-a,0).multC(0.5));
+    } else {
+      np1.addSelf(new vec2(0,a*(1/canvasAspectRatio)-b).multC(0.5));
+      np2.subSelf(new vec2(0,a*(1/canvasAspectRatio)-b).multC(0.5));
+    } 
+  } else {
+    var a = p1.x-p2.x;
+    var b = p2.y-p1.y;
+    np1.set(p1);
+    np2.set(p2);
+    var canvasAspectRatio = canvas.width/canvas.height;
+    console.log(a*(1/canvasAspectRatio)-b);
+    if (Math.abs(a/b) < canvasAspectRatio) {
+      //tempP1.addSelf(new vec2(b*canvasAspectRatio-a,0).multC(0.5));
+      np2.subSelf(new vec2(b*canvasAspectRatio-a,0));
+    } else {
+      //tempP1.subSelf(new vec2(0,a*(1/canvasAspectRatio)-b).multC(0.5));
+      np2.addSelf(new vec2(0,a*(1/canvasAspectRatio)-b));
+    } 
+  }
+}
+
 function main() {
 
     canvas = document.getElementById("mainCanvas");
@@ -351,17 +455,20 @@ function main() {
         };
     }
     canvas.addEventListener('mousemove', function(evt) {
-      var mousePos = getMousePos(canvas, evt);
-      var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
       if (mouseDown) {
-        vertices[0] = nMousePos.x*2-1;
-        vertices[1] = nMousePos.y*2-1;
-        vertices[3] = nMousePos.x*2-1;
-        vertices[4] = tempMousePos.y*2-1;
-        vertices[6] = tempMousePos.x*2-1;
-        vertices[7] = tempMousePos.y*2-1;
-        vertices[9] = tempMousePos.x*2-1;
-        vertices[10] = nMousePos.y*2-1;
+        var mousePos = getMousePos(canvas, evt);
+        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+        var tempP1 = new vec2();
+        var tempP2 = new vec2();
+        regionSelectKeepAspectRatio(tempMousePos,nMousePos,tempP1,tempP2,true);
+        vertices[0] = tempP1.x*2-1;
+        vertices[1] = tempP1.y*2-1;
+        vertices[3] = tempP1.x*2-1;
+        vertices[4] = tempP2.y*2-1;
+        vertices[6] = tempP2.x*2-1;
+        vertices[7] = tempP2.y*2-1;
+        vertices[9] = tempP2.x*2-1;
+        vertices[10] = tempP1.y*2-1;
         update();
       }
     },false);
@@ -378,25 +485,14 @@ function main() {
         var mousePos = getMousePos(canvas, evt);
         var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         var nRegionP2 = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
-        //horizontal region length
-        var a = nRegionP2.x-nRegionP1.x;
-        var b = nRegionP1.y-nRegionP2.y;
-        var tempP1 = new vec2(nRegionP1);
-        var tempP2 = new vec2(nRegionP2);
-        var canvasAspectRatio = canvas.width/canvas.height;
-        if (Math.abs(a/b) < canvasAspectRatio) {
-            tempP1.sub(new vec2(b*canvasAspectRatio-a,0).multC(0.5));
-            tempP2.add(new vec2(b*canvasAspectRatio-a,0).multC(0.5));
-        } else {
-          tempP1.add(new vec2(0,a*(1/canvasAspectRatio)-b).multC(0.5));
-          tempP2.sub(new vec2(0,a*(1/canvasAspectRatio)-b).multC(0.5));
-        } 
-
+        var tempP1 = new vec2();
+        var tempP2 = new vec2();
+        regionSelectKeepAspectRatio(nRegionP1,nRegionP2, tempP1, tempP2, true);
         var tempRegion = new vec4(tempP1.x,tempP2.y,tempP2.x,tempP1.y);
         region.set(tempRegion);
         vertices = [1,1,1,1,1,1,1,1,1];
         console.log(region);
-        console.log('Mouse position: ' + region.z + ',' + region.w);
+        console.log('Mouse position: ' + nRegionP2.x + ',' + nRegionP2.y);
         update();
     },false);
     vertShader = createShader(gl, gl.VERTEX_SHADER, vertSource);
