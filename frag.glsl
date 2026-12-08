@@ -160,32 +160,72 @@ vec3 hsv2rgb(vec3 c) {
 }
 
 vec2 C_PI = vec2(M_PI,0.0);
+struct DataStruct
+{
+    vec4 region;
+    ivec2 viewport;
+    vec2 juliaCoord;
+};
+
+///---END-HEADER---///
+
 //xy, xy
-uniform vec4 region;
+layout(std140) uniform data {
+    vec4 region;
+    vec2 juliaCoord;
+    float escapeR;
+    ivec2 viewport;
+    int iterations;
+    //mandelbrot, bs, celtic, buffalo, mandelbar
+    int fractalType;
+    bool julia;
+};
 out vec4 fragColor;
 
 void main() {
     //normalized coordinates, 1,1 is bottom left, 0,0 top right 
-    vec2 coords = (gl_FragCoord.xy / vec2(1080, 720));
-    //vec2 minxy = vec2(-1.8,0.005);
-    //vec2 maxxy = vec2(-1.705,-0.081);
-    vec2 c = (region.zw-region.xy)*coords + region.xy;
-    vec2 z = c;
-    c=z;
+    vec2 coords = (gl_FragCoord.xy / vec2(float(viewport.x),float(viewport.y)));
+    vec2 z = (region.zw-region.xy)*coords + region.xy;
+    vec2 c = julia ? juliaCoord : z;
     int escapeIter = 0;
     //int maxIter=int(64.0*sqrt(8.0)/abs(cmag(region.zw)+cmag(region.xy)));
-    int maxIter = 64;
+    int maxIter = iterations;
     bool escapeFlag = false;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
-        z = cmul(abs(z),abs(z)) + c;
-        if (cmag(z) > 2000.0) {
+        switch (fractalType) {
+            case 0:
+                z = cmul(z,z) + c;
+                break;
+            case 1:
+                z = cmul(abs(z),abs(z)) + c;
+                break;
+            case 2:
+                vec2 temp = cmul(z,z);
+                z = vec2(abs(temp.x),temp.y)+c;
+                break;
+            case 3:
+                //z = cmul(abs(z),abs(z)) - abs(z) + c;
+                z = vec2(abs(cmul(z,z)).x, abs(cmul(z,z)).y)+c;
+                break;
+            case 4:
+                //vec2 z2 = cmul(z,z);
+                //vec2 temp1 = vec2(abs(z2+c).x, -(z2-c).y);
+                //z = cmul(temp1,temp1) + c;
+                vec2 temp1 = vec2(z.x,-z.y);
+                z = cmul(temp1, temp1) + c;
+                break;
+            default:
+                z = cmul(z,z) + c;
+                break;
+        }
+        if (cmag(z) > escapeR) {
             escapeIter = i;
             escapeFlag = true;
         }
     }
-    float escape = float(escapeIter)-log2(log(cmag(z))/log(2000.0));
-    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(2000.0));
-    fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-pow(escape/float(maxIter),16.0))),1.0);
+    float escape = float(escapeIter)-log2(log(cmag(z))/log(escapeR));
+    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(2000000.0));
+    fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-pow(escape/float(maxEscape),16.0))),1.0);
     if (!escapeFlag) {
         //fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
         fragColor = vec4(0.,0.,0.,1.);

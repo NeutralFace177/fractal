@@ -1,0 +1,19 @@
+#mainCanvas {
+    width: 66.2vw;
+    height: 83.9vh;
+}
+
+#juliaCanvas {
+    margin-left: 10px;
+}
+
+#juliaToggle {
+    margin-top: 10px;
+}
+
+.canvas {
+    border:2px solid #000000;
+    width: 29.4vw;
+    height: 37.3vh;
+    vertical-align: top;
+}

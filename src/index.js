@@ -163,6 +163,9 @@ class vec2 {
     }
     return this;
   }
+  static ONE() {
+    return new vec2(1,1);
+  }
 }
 
 class vec3 {
@@ -244,6 +247,14 @@ class vec4 {
         this.xy = new vec2().set(a.xy);
         this.xyz = new vec3().set(a.xyz);
         this.zw = new vec2().set(a.zw);
+    } else if (arguments.length == 2) {
+      this.x = a.x;
+      this.y = a.y;
+      this.z = b.x;
+      this.w = b.y;
+      this.xy = new vec2().set(a);
+      this.xyz = new vec3(a.x,a.y,b.x);
+      this.zw = new vec2().set(b);
     } else {
         this.x = a;
         this.y = b;
@@ -371,21 +382,24 @@ class vec4 {
   }
 }
 
-const vertSource = await loadTextFile("../vert.glsl");
-const fragSource = await loadTextFile("../frag.glsl");
-const vert1Source = await loadTextFile("../vert1.glsl");
-const frag1Source = await loadTextFile("../frag1.glsl");
-
 var vertices = [
-    0.5, 0.5, 0.0,
-    -0.5, 0.5, 0.0,
-    -0.5, -0.5, 0.0,
-    0.5, -0.5, 0.0
+    0.0, 0.0, 0.0,
+    -0.0, 0.0, 0.0,
+    -0.0, -0.0, 0.0,
+    0.0, -0.0, 0.0
 ];
 
+const vertSource = document.getElementById("vertShader").dataset.shader;
+const fragHeader = document.getElementById("fragHeader").dataset.shader;
+const fragSource = document.getElementById("fragShader").dataset.shader;
+const frag1Source = document.getElementById("frag1Shader").dataset.shader;
 
 var canvas;
 var gl;
+var juliaCanvas;
+var gl2;
+var juliaToggle;
+var juliaMode;
 var vertShader;
 var fragShader;
 var vert1Shader;
@@ -396,15 +410,39 @@ var posAttrLocation;
 var posBuffer;
 
 var uniformLoc;
+var uniformBuffer;
+var juliaUniformLoc;
+var juliaUniformBuffer;
 //xy, xy
 var region = new vec4(-2.0,-2.0,2.0,2.0);
-
+var zoom;
+var position;
 var nRegionP1 = new vec2(0,0);
 var tempMousePos;
-
+var fractalType = 0;
 var mouseDown = false;
-
+var fractalSelector;
+var juliaCoord = new vec2(-1,-0.5);
 main();
+ 
+function DataStruct(region,viewport,juliaCoord,iterations,escapeR,fractalType) {
+  this.region = region;
+  this.viewport = viewport;
+  this.juliaCoord = juliaCoord;
+  this.iterations = iterations;
+  this.escapeR = escapeR;
+  this.fractalType = fractalType;
+  return this;
+}
+
+function regionToZoomPos(region) {
+  return {"pos" : pos.set((region.x+region.z)/2,(region.y+region.w)/2)
+    , "zoom" : zoom = Math.sqrt((pos.x-region.x)**2+(pos.y-region.y)**2)};
+}
+
+function zoomPosToRegion(zoom, pos)  {
+  return new vec4();
+}
 
 function regionSelectKeepAspectRatio(p1, p2, np1, np2, keepCenter) {
   if (keepCenter) {
@@ -437,16 +475,46 @@ function regionSelectKeepAspectRatio(p1, p2, np1, np2, keepCenter) {
   }
 }
 
+function setupProgram(gl, vert, frag) {
+  var vertS = createShader(gl, gl.VERTEX_SHADER, vert);
+  var fragS = createShader(gl, gl.FRAGMENT_SHADER, frag);
+  return createProgram(gl, vertS, fragS);
+}
+
 function main() {
 
     canvas = document.getElementById("mainCanvas");
+    juliaCanvas = document.getElementById("juliaCanvas");
+    juliaToggle = document.getElementById("juliaToggle");
+    fractalSelector = document.getElementById("fractalSelector");
     gl = canvas.getContext('webgl2');
+    gl2 = juliaCanvas.getContext('webgl2');
     if (gl === null) {
         alert(
           "browser doesn't support webgl2",
         );
         return;
     }
+    canvas.addEventListener('wheel', function (evt) {
+      var midpoint = region.xy.add(region.zw).divC(2);
+      var zoom = evt.deltaY/100.;
+      var mousePos = getMousePos(canvas, evt);
+      var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+      var mouseCoord = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
+
+      var dist1 = region.xy.sub(midpoint);
+      var dist2 = region.zw.sub(midpoint);
+
+      var zoomCoeff1 = vec2.ONE().sub(mouseCoord.sub(midpoint).div(dist1));
+      var zoomCoeff2 = vec2.ONE().sub(mouseCoord.sub(midpoint).div(dist2));
+
+      console.log("d1:" + dist1.x + ", " + dist1.y + "\nd2:" + dist2.x + ", " + dist2.y +
+      "\nc1:" + zoomCoeff1.x + ", " + zoomCoeff1.y + "\nc2:" + zoomCoeff2.x + ", " + zoomCoeff2.y + "\nzoom:" + zoom);
+
+      region.set(new vec4(midpoint.add(dist1.mult(vec2.ONE().add(zoomCoeff1.multC(zoom))))
+      ,midpoint.add(dist2.mult(vec2.ONE().add(zoomCoeff2.multC(zoom))))));
+      updateGL1();
+    });
     function getMousePos(canvas, evt) {
         var rect = canvas.getBoundingClientRect();
         return {
@@ -469,15 +537,29 @@ function main() {
         vertices[7] = tempP2.y*2-1;
         vertices[9] = tempP2.x*2-1;
         vertices[10] = tempP1.y*2-1;
-        update();
+        updateGL1();
+      }
+      if (evt.altKey) {
+        var mousePos = getMousePos(canvas, evt);
+        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+        juliaCoord = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
+        updateGL2();
       }
     },false);
+    juliaCanvas.addEventListener('mousemove', function(evt) {
+      if (evt.altKey && juliaMode) {
+        var mousePos = getMousePos(juliaCanvas, evt);
+        var nMousePos = new vec2(mousePos.x/juliaCanvas.width,(juliaCanvas.height - mousePos.y)/juliaCanvas.height);
+        juliaCoord = new vec2(4*nMousePos.x-2,4*nMousePos.y-2);
+        updateGL1();
+      }
+    });
     canvas.addEventListener('mousedown', function(evt) {
         var mousePos = getMousePos(canvas, evt);
         var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         nRegionP1 = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
         tempMousePos = nMousePos;
-        console.log('Mouse position: ' + nRegionP1.x + ',' + nRegionP1.y);
+        //console.log('Mouse position: ' + nRegionP1.x + ',' + nRegionP1.y);
         mouseDown = true;
     }, false);
     canvas.addEventListener('mouseup', function(evt) {
@@ -485,32 +567,54 @@ function main() {
         var mousePos = getMousePos(canvas, evt);
         var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         var nRegionP2 = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
+        if (nRegionP1.x == nRegionP2.x && nRegionP1.y == nRegionP2.y) {
+          return;
+        }
         var tempP1 = new vec2();
         var tempP2 = new vec2();
         regionSelectKeepAspectRatio(nRegionP1,nRegionP2, tempP1, tempP2, true);
         var tempRegion = new vec4(tempP1.x,tempP2.y,tempP2.x,tempP1.y);
         region.set(tempRegion);
         vertices = [1,1,1,1,1,1,1,1,1];
-        console.log(region);
-        console.log('Mouse position: ' + nRegionP2.x + ',' + nRegionP2.y);
-        update();
+        //console.log(region);
+        //console.log('Mouse position: ' + nRegionP2.x + ',' + nRegionP2.y);
+        updateGL1();
     },false);
-    vertShader = createShader(gl, gl.VERTEX_SHADER, vertSource);
-    fragShader = createShader(gl, gl.FRAGMENT_SHADER, fragSource);
-    program = createProgram(gl, vertShader, fragShader);
-    vert1Shader = createShader(gl, gl.VERTEX_SHADER, vert1Source);
-    frag1Shader = createShader(gl, gl.FRAGMENT_SHADER, frag1Source);
+    program = setupProgram(gl, vertSource, fragHeader+fragSource);
+    
+    vert1Shader = createShader(gl, gl.VERTEX_SHADER, document.getElementById("selectVertShader").dataset.shader);
+    frag1Shader = createShader(gl, gl.FRAGMENT_SHADER, document.getElementById("selectFragShader").dataset.shader);
     program1 = createProgram(gl, vert1Shader, frag1Shader);
     gl.useProgram(program1);
     
-    posAttrLocation = gl.getAttribLocation(program1, "pos"); 
+    posAttrLocation = gl.getAttribLocation(program1, "pos");
     posBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+    
+    var programJulia = setupProgram(gl2, vertSource, fragHeader+fragSource);
 
     gl.useProgram(program);
-    uniformLoc = gl.getUniformLocation(program, "region");
-    gl.uniform4f(uniformLoc,region.x,region.y,region.z,region.w);
+    uniformLoc = gl.getUniformBlockIndex(program,"data");
+    gl.uniformBlockBinding(program, uniformLoc, 0);
+    uniformBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.UNIFORM_BUFFER,uniformBuffer);
+    gl.bufferData(gl.UNIFORM_BUFFER, 4*8+4*4+4, gl.DYNAMIC_DRAW);
+    gl.bindBufferRange(gl.UNIFORM_BUFFER, 0, uniformBuffer, 0, 4*8+4*4+4);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0]));
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,2048,fractalType,false]));
+    gl.bindBuffer(gl.UNIFORM_BUFFER,null);
+
+    gl2.useProgram(programJulia);
+    juliaUniformLoc = gl2.getUniformBlockIndex(programJulia,"data");
+    gl2.uniformBlockBinding(programJulia, juliaUniformLoc, 0);
+    juliaUniformBuffer = gl2.createBuffer();
+    gl2.bindBuffer(gl2.UNIFORM_BUFFER,juliaUniformBuffer);
+    gl2.bufferData(gl2.UNIFORM_BUFFER, 4*8+4*4+4, gl2.DYNAMIC_DRAW);
+    gl2.bindBufferRange(gl2.UNIFORM_BUFFER, 0, juliaUniformBuffer, 0, 4*8+4*4+4);
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0]));
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,512,fractalType,true]));
+    gl2.bindBuffer(gl2.UNIFORM_BUFFER,null);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -524,12 +628,33 @@ function main() {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.vertexAttribPointer(posAttrLocation, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+    gl2.viewport(0,0,gl2.canvas.width,gl2.canvas.height);
+    gl2.clearColor(0,0,0,1);
+    gl2.clear(gl2.COLOR_BUFFER_BIT);
+    gl2.drawArrays(gl2.TRIANGLE_STRIP,0,4);
+    fractalSelector.addEventListener("change",function(evt) {
+      fractalType = fractalSelector.value;
+      updateGL1();
+      updateGL2();
+    });
+    juliaToggle.addEventListener("change", function(evt) {
+      juliaMode = juliaToggle.checked;
+      updateGL1();
+      updateGL2();
+    });
 }
 
-function update() {
+function updateGL1() {
+  //console.log("upd");
     gl.useProgram(program);
-    gl.uniform4f(uniformLoc,region.x,region.y,region.z,region.w);
-    gl.viewport(0,0, gl.canvas.width, gl.canvas.height);
+
+
+    gl.bindBuffer(gl.UNIFORM_BUFFER,uniformBuffer);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0]));
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,2048,fractalType,juliaMode]));
+    gl.bindBuffer(gl.UNIFORM_BUFFER,null);
+    //gl.viewport(0,0, gl.canvas.width, gl.canvas.height);
 
     gl.clearColor(0.0,0.0,0.0,1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -543,5 +668,15 @@ function update() {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.vertexAttribPointer(posAttrLocation, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_FAN,0,4);
-    
+};
+function updateGL2() {
+    gl2.clearColor(0,0,0,1);
+    gl2.clear(gl2.COLOR_BUFFER_BIT);
+
+    gl2.bindBuffer(gl2.UNIFORM_BUFFER, juliaUniformBuffer);
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0]));
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,512,fractalType,!juliaMode]));
+    gl2.bindBuffer(gl2.UNIFORM_BUFFER,null);
+
+    gl2.drawArrays(gl2.TRIANGLE_STRIP,0,4);
 };
