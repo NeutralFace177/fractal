@@ -176,7 +176,7 @@ layout(std140) uniform data {
     float escapeR;
     ivec2 viewport;
     int iterations;
-    //mandelbrot, bs, celtic, buffalo, mandelbar
+    //mandelbrot, bs, celtic, buffalo, mandelbar, perp mbrot, perp bs, perp celtic
     int fractalType;
     bool julia;
 };
@@ -192,30 +192,64 @@ void main() {
     int maxIter = iterations;
     bool escapeFlag = false;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
+        vec2 z2 = cmul(z,z);
+        vec2 perp = vec2(abs(z.x),-z.y);
         switch (fractalType) {
             case 0:
-                z = cmul(z,z) + c;
+                z = z2 + c;
                 break;
             case 1:
                 z = cmul(abs(z),abs(z)) + c;
                 break;
             case 2:
-                vec2 temp = cmul(z,z);
-                z = vec2(abs(temp.x),temp.y)+c;
+                z = vec2(abs(z2.x),z2.y)+c;
                 break;
             case 3:
                 //z = cmul(abs(z),abs(z)) - abs(z) + c;
-                z = vec2(abs(cmul(z,z)).x, abs(cmul(z,z)).y)+c;
+                z = vec2(abs(z2).x, abs(z2).y)+c;
                 break;
             case 4:
-                //vec2 z2 = cmul(z,z);
-                //vec2 temp1 = vec2(abs(z2+c).x, -(z2-c).y);
-                //z = cmul(temp1,temp1) + c;
                 vec2 temp1 = vec2(z.x,-z.y);
                 z = cmul(temp1, temp1) + c;
                 break;
+            case 5:
+                z = cmul(perp,perp) + c;
+                break;
+            case 6:
+                vec2 perp1 = vec2(z.x,abs(z.y));
+                z = cmul(perp1,perp1)+c;
+                break;
+            case 7:
+                z = vec2(abs(cmul(perp,perp).x),cmul(perp,perp).y)+c;
+                break;
+            case 8:
+                z = vec2(abs(z2.x),cpow(vec2(z.x,abs(z.y)),2.).y)+c;
+                break;
+            case 9:
+                vec2 temp2 = vec2(abs(z2+c).x, -(z2-c).y);
+                z = cmul(temp2,temp2) + c;
+                break;
+            case 10:
+                z = vec2(abs(z2.x),-z2.y)+c;
+                break;
+            case 11:
+                z = cdiv(z2,cmul(c,c))+c;
+                break;
+            case 12:
+                z = cpow(z+cmul(cpow(z,-1.),cpow(c,2.)),2.);
+                break;
+            case 13:
+                z = cpow(cconj(z+cmul(cpow(z,-1.),cpow(c,2.))),2.);
+                break;
+            case 14:
+                z = z2+z+c;
+                break;
+            case 15:
+                vec2 g = cmul(cpow(z,-1.),cpow(c,2.))+c;
+                z = z2-cpow(g,2.)+c;
+                break;
             default:
-                z = cmul(z,z) + c;
+                z = z2+c;
                 break;
         }
         if (cmag(z) > escapeR) {

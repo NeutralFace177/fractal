@@ -523,9 +523,11 @@ function main() {
         };
     }
     canvas.addEventListener('mousemove', function(evt) {
+      var mousePos = getMousePos(canvas, evt);
+      var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+      var mouseCoords = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
+      document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + "\tC:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
       if (mouseDown) {
-        var mousePos = getMousePos(canvas, evt);
-        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         var tempP1 = new vec2();
         var tempP2 = new vec2();
         regionSelectKeepAspectRatio(tempMousePos,nMousePos,tempP1,tempP2,true);
@@ -540,8 +542,6 @@ function main() {
         updateGL1();
       }
       if (evt.altKey) {
-        var mousePos = getMousePos(canvas, evt);
-        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
         juliaCoord = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
         updateGL2();
       }
