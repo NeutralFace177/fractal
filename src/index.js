@@ -423,6 +423,9 @@ var fractalType = 0;
 var mouseDown = false;
 var fractalSelector;
 var juliaCoord = new vec2(-1,-0.5);
+var power = 2.;
+var iters = 512;
+var colSelect = 0;
 main();
  
 function DataStruct(region,viewport,juliaCoord,iterations,escapeR,fractalType) {
@@ -482,13 +485,13 @@ function setupProgram(gl, vert, frag) {
 }
 
 function main() {
-
     canvas = document.getElementById("mainCanvas");
     juliaCanvas = document.getElementById("juliaCanvas");
     juliaToggle = document.getElementById("juliaToggle");
     fractalSelector = document.getElementById("fractalSelector");
     gl = canvas.getContext('webgl2');
     gl2 = juliaCanvas.getContext('webgl2');
+    var htmlBody = document.getElementById('body');
     if (gl === null) {
         alert(
           "browser doesn't support webgl2",
@@ -526,7 +529,7 @@ function main() {
       var mousePos = getMousePos(canvas, evt);
       var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
       var mouseCoords = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
-      document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + "\tC:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
+      document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + " C:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
       if (mouseDown) {
         var tempP1 = new vec2();
         var tempP2 = new vec2();
@@ -546,6 +549,21 @@ function main() {
         updateGL2();
       }
     },false);
+    document.getElementById('powerInput').addEventListener('change', function() {
+      power = document.getElementById('powerInput').value;
+      updateGL1();
+      updateGL2();
+    });
+    document.getElementById('iterationInput').addEventListener('change', function() {
+      iters = document.getElementById('iterationInput').value;
+      updateGL1();
+      updateGL2();
+    });
+    document.getElementById('colorSelect').addEventListener('change', function() {
+      colSelect = document.getElementById('colorSelect').value;
+      updateGL1();
+      updateGL2();
+    });
     juliaCanvas.addEventListener('mousemove', function(evt) {
       if (evt.altKey && juliaMode) {
         var mousePos = getMousePos(juliaCanvas, evt);
@@ -553,6 +571,12 @@ function main() {
         juliaCoord = new vec2(4*nMousePos.x-2,4*nMousePos.y-2);
         updateGL1();
       }
+    });
+    canvas.addEventListener('mouseenter',function(evt) {
+      htmlBody.style = "overflow:hidden";
+    });
+    canvas.addEventListener('mouseleave', function(evt) {
+      htmlBody.style = "";
     });
     canvas.addEventListener('mousedown', function(evt) {
         var mousePos = getMousePos(canvas, evt);
@@ -599,10 +623,10 @@ function main() {
     gl.uniformBlockBinding(program, uniformLoc, 0);
     uniformBuffer = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER,uniformBuffer);
-    gl.bufferData(gl.UNIFORM_BUFFER, 4*8+4*4+4, gl.DYNAMIC_DRAW);
-    gl.bindBufferRange(gl.UNIFORM_BUFFER, 0, uniformBuffer, 0, 4*8+4*4+4);
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0]));
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,2048,fractalType,false]));
+    gl.bufferData(gl.UNIFORM_BUFFER, 4*8+4*5+4, gl.DYNAMIC_DRAW);
+    gl.bindBufferRange(gl.UNIFORM_BUFFER, 0, uniformBuffer, 0, 4*8+4*5+4);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0,power]));
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,iters,fractalType,0,false]));
     gl.bindBuffer(gl.UNIFORM_BUFFER,null);
 
     gl2.useProgram(programJulia);
@@ -610,10 +634,10 @@ function main() {
     gl2.uniformBlockBinding(programJulia, juliaUniformLoc, 0);
     juliaUniformBuffer = gl2.createBuffer();
     gl2.bindBuffer(gl2.UNIFORM_BUFFER,juliaUniformBuffer);
-    gl2.bufferData(gl2.UNIFORM_BUFFER, 4*8+4*4+4, gl2.DYNAMIC_DRAW);
-    gl2.bindBufferRange(gl2.UNIFORM_BUFFER, 0, juliaUniformBuffer, 0, 4*8+4*4+4);
-    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0]));
-    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,512,fractalType,true]));
+    gl2.bufferData(gl2.UNIFORM_BUFFER, 4*8+4*5+4, gl2.DYNAMIC_DRAW);
+    gl2.bindBufferRange(gl2.UNIFORM_BUFFER, 0, juliaUniformBuffer, 0, 4*8+4*5+4);
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0,power]));
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,iters,fractalType,0,true]));
     gl2.bindBuffer(gl2.UNIFORM_BUFFER,null);
 
     gl.enable(gl.BLEND);
@@ -651,8 +675,8 @@ function updateGL1() {
 
 
     gl.bindBuffer(gl.UNIFORM_BUFFER,uniformBuffer);
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0]));
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,2048,fractalType,juliaMode]));
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, new Float32Array([region.x,region.y,region.z,region.w,juliaCoord.x,juliaCoord.y,20000.0,power]));
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 4*8, new Int32Array([gl.canvas.width,gl.canvas.height,iters,fractalType,colSelect,juliaMode]));
     gl.bindBuffer(gl.UNIFORM_BUFFER,null);
     //gl.viewport(0,0, gl.canvas.width, gl.canvas.height);
 
@@ -674,8 +698,8 @@ function updateGL2() {
     gl2.clear(gl2.COLOR_BUFFER_BIT);
 
     gl2.bindBuffer(gl2.UNIFORM_BUFFER, juliaUniformBuffer);
-    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0]));
-    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,512,fractalType,!juliaMode]));
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 0, new Float32Array([-2,-2,2,2,juliaCoord.x,juliaCoord.y,20000.0,power]));
+    gl2.bufferSubData(gl2.UNIFORM_BUFFER, 4*8, new Int32Array([gl2.canvas.width,gl2.canvas.height,iters,fractalType,colSelect,!juliaMode]));
     gl2.bindBuffer(gl2.UNIFORM_BUFFER,null);
 
     gl2.drawArrays(gl2.TRIANGLE_STRIP,0,4);

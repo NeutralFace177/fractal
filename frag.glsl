@@ -106,7 +106,7 @@ vec2 collatz_map(in vec2 z){
 }
 // Simple Domain Colouring
 vec3 cpx2hsv(in vec2 z){
-    return vec3(carg(z)/(2.0*M_PI), 1.0, 1.0-exp(-1.0*cmag(z)) );
+    return vec3(carg(z)/(2.0*M_PI), 1.0, 1.0-exp(-1.0*cmag(z)));
 }
 
 float hue2rgb(float f1, float f2, float hue) {
@@ -151,12 +151,34 @@ vec3 hsl2rgb(vec3 hsl) {
 //END OF 'library'
 //
 
+//https://stackoverflow.com/questions/56725883/how-to-express-tetration-function-for-complex-numbers/56735614#56735614
+vec2 cln(in vec2 a) {
+    float ql = length(a);
+    return vec2( log(ql), atan(a.y, a.x));
+}
+
+// complex power function a^b
+vec2 cpow(in vec2 a, in vec2 b) {
+    return cexp(cmul(cln(a), b));   
+}
+
+vec2 ctet(vec2 a,int b)     // a^^b
+{
+    vec2 G=vec2(1.0,0.0);
+    for (;b>0;b--) G=cpow(a,G);
+    return G;
+}
 
 //githib usr: hughsk
 vec3 hsv2rgb(vec3 c) {
   vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
   vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
   return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+//R for repeating
+vec3 cpx2hsvR(in vec2 z){
+    return vec3(carg(z)/(2.0*M_PI), 1.0, 1.0-exp(-1.0));
 }
 
 vec2 C_PI = vec2(M_PI,0.0);
@@ -174,10 +196,13 @@ layout(std140) uniform data {
     vec4 region;
     vec2 juliaCoord;
     float escapeR;
+    float power;
     ivec2 viewport;
     int iterations;
     //mandelbrot, bs, celtic, buffalo, mandelbar, perp mbrot, perp bs, perp celtic
     int fractalType;
+    //escape,domain,escape ext domain int
+    int renderMode;
     bool julia;
 };
 out vec4 fragColor;
@@ -192,76 +217,99 @@ void main() {
     int maxIter = iterations;
     bool escapeFlag = false;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
-        vec2 z2 = cmul(z,z);
+        vec2 zP = cpow(z,power);
         vec2 perp = vec2(abs(z.x),-z.y);
         switch (fractalType) {
             case 0:
-                z = z2 + c;
+                z = zP + c;
                 break;
             case 1:
-                z = cmul(abs(z),abs(z)) + c;
+                z = cpow(abs(z),power) + c;
                 break;
             case 2:
-                z = vec2(abs(z2.x),z2.y)+c;
+                z = vec2(abs(zP.x),zP.y)+c;
                 break;
             case 3:
                 //z = cmul(abs(z),abs(z)) - abs(z) + c;
-                z = vec2(abs(z2).x, abs(z2).y)+c;
+                z = vec2(abs(zP).x, abs(zP).y)+c;
                 break;
             case 4:
                 vec2 temp1 = vec2(z.x,-z.y);
-                z = cmul(temp1, temp1) + c;
+                z = cpow(temp1, power) + c;
                 break;
             case 5:
-                z = cmul(perp,perp) + c;
+                z = cpow(perp,power) + c;
                 break;
             case 6:
                 vec2 perp1 = vec2(z.x,abs(z.y));
-                z = cmul(perp1,perp1)+c;
+                z = cpow(perp1,power)+c;
                 break;
             case 7:
-                z = vec2(abs(cmul(perp,perp).x),cmul(perp,perp).y)+c;
+                z = vec2(abs(cpow(perp,power).x),cpow(perp,power).y)+c;
                 break;
             case 8:
-                z = vec2(abs(z2.x),cpow(vec2(z.x,abs(z.y)),2.).y)+c;
+                z = vec2(abs(zP.x),cpow(vec2(z.x,abs(z.y)),power).y)+c;
                 break;
             case 9:
-                vec2 temp2 = vec2(abs(z2+c).x, -(z2-c).y);
-                z = cmul(temp2,temp2) + c;
+                vec2 temp2 = vec2(abs(zP+c).x,-(zP-c).y);
+                z = cpow(temp2,power) + c;
                 break;
             case 10:
-                z = vec2(abs(z2.x),-z2.y)+c;
+                z = vec2(abs(zP.x),-zP.y)+c;
                 break;
             case 11:
-                z = cdiv(z2,cmul(c,c))+c;
+                z = cdiv(zP,cpow(c,power))+c;
                 break;
             case 12:
-                z = cpow(z+cmul(cpow(z,-1.),cpow(c,2.)),2.);
+                z = cpow(z+cmul(cpow(z,-1.),cpow(c,2.)),power);
                 break;
             case 13:
-                z = cpow(cconj(z+cmul(cpow(z,-1.),cpow(c,2.))),2.);
+                z = cpow(cconj(z+cmul(cpow(z,-1.),cpow(c,2.))),power);
                 break;
             case 14:
-                z = z2+z+c;
+                z = zP+z+c;
                 break;
             case 15:
                 vec2 g = cmul(cpow(z,-1.),cpow(c,2.))+c;
-                z = z2-cpow(g,2.)+c;
+                z = zP-cpow(g,power)+c;
+                break;
+            case 16:
+                z = z - cdiv(cpow(z,power)-vec2(1,0),cmul(vec2(power,0),cpow(z,power-1.)));
                 break;
             default:
-                z = z2+c;
+                z = zP+c;
                 break;
         }
-        if (cmag(z) > escapeR) {
+        if (cmag(z) > escapeR || isinf(z.x) || isinf(z.x) || isnan(z.x) || isnan(z.y)) {
             escapeIter = i;
             escapeFlag = true;
         }
     }
     float escape = float(escapeIter)-log2(log(cmag(z))/log(escapeR));
-    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(2000000.0));
+    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(escapeR));
     fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-pow(escape/float(maxEscape),16.0))),1.0);
+    if (isnan(escape) || isinf(escape) || isnan(maxEscape) || isinf(maxEscape) || isinf(pow(escape/float(maxEscape),16.0))||isnan(pow(escape/float(maxEscape),16.0))) {
+        if (renderMode==0) {
+            fragColor = vec4(1.,0.,0.,1.);
+        } else {
+            fragColor = vec4(1.,1.,1.,1.);
+        }
+    }
     if (!escapeFlag) {
-        //fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
-        fragColor = vec4(0.,0.,0.,1.);
+        if (renderMode == 1 || renderMode == 2) {
+            fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
+        } else {
+            fragColor = vec4(0.,0.,0.,1.);
+        }
+    }
+    if (isinf(z.x) || isinf(z.y)) {
+        if (renderMode==1) {
+            fragColor = vec4(1.,1.,1.,1.);
+        } else {
+            fragColor = vec4(1.,0.,0.,1.);
+        }
+    }
+    if (renderMode == 1) {
+        fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
     }
 }

@@ -9,7 +9,12 @@
 #juliaToggle {
     margin-top: 10px;
 }
-
+#powerInput {
+    max-width: 40px;
+}
+#iterationInput {
+    max-width: 67px;
+}
 .canvas {
     border:2px solid #000000;
     width: 29.4vw;
