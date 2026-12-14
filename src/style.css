@@ -3,7 +3,8 @@
     height: 83.9vh;
 }
 
-#juliaCanvas {
+#alignLeft {
+    display:inline-block;
     margin-left: 10px;
 }
 #juliaToggle {
@@ -14,6 +15,15 @@
 }
 #iterationInput {
     max-width: 67px;
+}
+#formulaInput {
+    width: 25vw;
+    height: 20vh;
+}
+.codeInput {
+    display:block;
+    margin-top:1.6vh;
+    position: relative;
 }
 .canvas {
     border:2px solid #000000;

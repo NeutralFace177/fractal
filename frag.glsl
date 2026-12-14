@@ -22,8 +22,13 @@ float cmag2(in vec2 z) {
     return dot(z,z);
 }
 
+//modified from original to deal with dot(z,z)=inf
 float cmag(in vec2 z) {
-    return sqrt(dot(z,z));
+    float tmp = dot(z,z);
+    if (isinf(tmp)) {
+        tmp = pow(10.,38.);
+    }
+    return sqrt(tmp);
 }
 
 vec2 cdiv(in vec2 z, in vec2 w) {
@@ -180,16 +185,73 @@ vec3 hsv2rgb(vec3 c) {
 vec3 cpx2hsvR(in vec2 z){
     return vec3(carg(z)/(2.0*M_PI), 1.0, 1.0-exp(-1.0));
 }
+//real part absolute val 
+vec2 rabs(in vec2 a) {
+    return vec2(abs(a.x),a.y);
+}
+//imaginary part absolute value
+vec2 iabs(in vec2 a) {
+    return vec2(a.x,abs(a.y));
+}
+
+float logBase(float x,float b) {
+    return log(x)/log(b);
+}
+//--PLECCATIVE LIBRARY--//
+struct plecc {
+    //sign "real": {+,-,|}  plohn: {+,η,μ,-,-η,-μ,|η,|μ}
+    int sign;
+    float r;//magnitude
+};
+struct plecc2 {
+    plecc x;
+    plecc y;
+};
+//combination
+plecc padd(in plecc a, in plecc b) {
+    if (a.sign == b.sign) {
+        return plecc(a.sign,a.r+b.r);
+    } else {
+        if (a.r > b.r) {
+            return plecc(a.sign, a.r-b.r);
+        } else {
+            return plecc(b.sign, b.r-a.r);
+        }
+    }
+}
+//separation
+plecc psub(plecc a, in plecc b) {
+    return plecc(0,0.);
+}
+//fusion
+plecc pmul(in plecc a, in plecc b) {
+    return plecc((a.sign+b.sign)%3,a.r*b.r);
+}
+//diffusion
+plecc pdiv(in plecc a, in plecc b) {
+    return plecc((a.sign-b.sign)%3,a.r/b.r);
+}
+
+plecc2 padd(in plecc2 a, in plecc2 b) {
+    return plecc2(padd(a.x,b.x),padd(a.y,b.y));
+}
+plecc2 psub(in plecc2 a, in plecc2 b) {
+    return plecc2(psub(a.x,b.x),psub(a.y,b.y));
+}
+plecc2 pmul(in plecc2 a, in plecc2 b) {
+    return plecc2(pmul(a.x,b.x),pmul(a.y,b.y));
+}
+
+//--END OF PLECCATIVES--//
 
 vec2 C_PI = vec2(M_PI,0.0);
+
 struct DataStruct
 {
     vec4 region;
     ivec2 viewport;
     vec2 juliaCoord;
 };
-
-///---END-HEADER---///
 
 //xy, xy
 layout(std140) uniform data {
@@ -207,6 +269,85 @@ layout(std140) uniform data {
 };
 out vec4 fragColor;
 
+
+vec2 mandelFunction(vec2 z, vec2 c, int index, out float functionPower) {
+    vec2 zP = cpow(z,power);
+    vec2 perp = cconj(rabs(z));
+    vec2 zOut;
+    switch (index) {
+        case 0:
+            zOut = zP + c;
+            break;
+        case 1:
+            zOut = cpow(abs(z),power) + c;
+            break;
+        case 2:
+            zOut = rabs(zP)+c;
+            break;
+        case 3:
+            //z = cmul(abs(z),abs(z)) - abs(z) + c;
+            zOut = abs(zP)+c;
+            break;
+        case 4:
+            //vec2 temp1 = vec2(z.x,-z.y);
+            //z = cpow(temp1, power) + c;
+            zOut = cpow(cconj(z),power)+c;
+            break;
+        case 5:
+            zOut = cpow(perp,power) + c;
+            break;
+        case 6:
+            //vec2 perp1 = vec2(z.x,abs(z.y));
+            zOut = cpow(iabs(z),power)+c;
+            break;
+        case 7:
+            //z = vec2(abs(cpow(perp,power).x),cpow(perp,power).y)+c;
+            zOut = rabs(cpow(perp,power))+c;
+            break;
+        case 8:
+            //z = vec2(abs(zP.x),cpow(vec2(z.x,abs(z.y)),power).y)+c;
+            zOut = vec2(abs(zP.x),cpow(iabs(z),power).y)+c;
+            break;
+        case 9:
+            vec2 temp2 = vec2(abs(zP+c).x,-(zP-c).y);
+            zOut = cpow(temp2,power) + c;
+            functionPower = 2.*power;
+            break;
+        case 10:
+            zOut = rabs(cconj(zP))+c;
+            break;
+        case 11:
+            zOut = cdiv(zP,cpow(c,power))+c;
+            break;
+        case 12:
+            zOut = cpow(z+cmul(cpow(z,-1.),cpow(c,2.)),power);
+            break;
+        case 13:
+            zOut = cpow(cconj(z+cmul(cpow(z,-1.),cpow(c,2.))),power);
+            break;
+        case 14:
+            zOut = zP+z+c;
+            break;
+        case 15:
+            vec2 g = cmul(cpow(z,-1.),cpow(c,2.))+c;
+            zOut = zP-cpow(g,power)+c;
+            break;
+        case 16:
+            zOut = z - cdiv(cpow(z,power)-vec2(1,0),cmul(vec2(power,0),cpow(z,power-1.)));
+            break;
+        case 17:
+            zOut = cpow(cpow(abs(z),power)+cconj(c),power)+cconj(c);
+            functionPower = power*power;
+            break;
+        default:
+            zOut = cpow(iabs(zP)+c,power)+c;
+            functionPower = power*power;
+            break;
+    }
+    return zOut;
+}
+///---END-HEADER---///
+
 void main() {
     //normalized coordinates, 1,1 is bottom left, 0,0 top right 
     vec2 coords = (gl_FragCoord.xy / vec2(float(viewport.x),float(viewport.y)));
@@ -216,79 +357,24 @@ void main() {
     //int maxIter=int(64.0*sqrt(8.0)/abs(cmag(region.zw)+cmag(region.xy)));
     int maxIter = iterations;
     bool escapeFlag = false;
+    float functionPower = power;
     for (int i = 0; i < maxIter && !escapeFlag; i++) {
-        vec2 zP = cpow(z,power);
-        vec2 perp = vec2(abs(z.x),-z.y);
-        switch (fractalType) {
-            case 0:
-                z = zP + c;
-                break;
-            case 1:
-                z = cpow(abs(z),power) + c;
-                break;
-            case 2:
-                z = vec2(abs(zP.x),zP.y)+c;
-                break;
-            case 3:
-                //z = cmul(abs(z),abs(z)) - abs(z) + c;
-                z = vec2(abs(zP).x, abs(zP).y)+c;
-                break;
-            case 4:
-                vec2 temp1 = vec2(z.x,-z.y);
-                z = cpow(temp1, power) + c;
-                break;
-            case 5:
-                z = cpow(perp,power) + c;
-                break;
-            case 6:
-                vec2 perp1 = vec2(z.x,abs(z.y));
-                z = cpow(perp1,power)+c;
-                break;
-            case 7:
-                z = vec2(abs(cpow(perp,power).x),cpow(perp,power).y)+c;
-                break;
-            case 8:
-                z = vec2(abs(zP.x),cpow(vec2(z.x,abs(z.y)),power).y)+c;
-                break;
-            case 9:
-                vec2 temp2 = vec2(abs(zP+c).x,-(zP-c).y);
-                z = cpow(temp2,power) + c;
-                break;
-            case 10:
-                z = vec2(abs(zP.x),-zP.y)+c;
-                break;
-            case 11:
-                z = cdiv(zP,cpow(c,power))+c;
-                break;
-            case 12:
-                z = cpow(z+cmul(cpow(z,-1.),cpow(c,2.)),power);
-                break;
-            case 13:
-                z = cpow(cconj(z+cmul(cpow(z,-1.),cpow(c,2.))),power);
-                break;
-            case 14:
-                z = zP+z+c;
-                break;
-            case 15:
-                vec2 g = cmul(cpow(z,-1.),cpow(c,2.))+c;
-                z = zP-cpow(g,power)+c;
-                break;
-            case 16:
-                z = z - cdiv(cpow(z,power)-vec2(1,0),cmul(vec2(power,0),cpow(z,power-1.)));
-                break;
-            default:
-                z = zP+c;
-                break;
+        if (!customFunction) {
+            z = mandelFunction(z,c,fractalType,functionPower);
+        } else {
+            z = mandelFunction(z,c,functionPower);
         }
         if (cmag(z) > escapeR || isinf(z.x) || isinf(z.x) || isnan(z.x) || isnan(z.y)) {
             escapeIter = i;
             escapeFlag = true;
         }
     }
-    float escape = float(escapeIter)-log2(log(cmag(z))/log(escapeR));
-    float maxEscape = float(maxIter)-log2(log(cmag(z))/log(escapeR));
-    fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-pow(escape/float(maxEscape),16.0))),1.0);
-    if (isnan(escape) || isinf(escape) || isnan(maxEscape) || isinf(maxEscape) || isinf(pow(escape/float(maxEscape),16.0))||isnan(pow(escape/float(maxEscape),16.0))) {
+    float escape = float(escapeIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
+    float maxEscape = float(maxIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
+    float escapeRatio = pow(escape/maxEscape,16.);
+    if (isnan(escapeRatio)) {escapeRatio = 0.;}
+    fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-escapeRatio)),1.0);
+    if (isnan(escape) || isinf(escape) || isnan(maxEscape) || isinf(maxEscape) || isinf(pow(escape/float(maxEscape),16.0))) {
         if (renderMode==0) {
             fragColor = vec4(1.,0.,0.,1.);
         } else {
@@ -306,7 +392,7 @@ void main() {
         if (renderMode==1) {
             fragColor = vec4(1.,1.,1.,1.);
         } else {
-            fragColor = vec4(1.,0.,0.,1.);
+           //fragColor = vec4(1.,0.,0.,1.);
         }
     }
     if (renderMode == 1) {
