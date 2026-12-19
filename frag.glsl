@@ -22,11 +22,13 @@ float cmag2(in vec2 z) {
     return dot(z,z);
 }
 
-//modified from original to deal with dot(z,z)=inf
+//modified from original to deal with dot(z,z)=inf or nan
 float cmag(in vec2 z) {
     float tmp = dot(z,z);
     if (isinf(tmp)) {
         tmp = pow(10.,38.);
+    } else if (isnan(tmp)) {
+        tmp = 0.;
     }
     return sqrt(tmp);
 }
@@ -63,8 +65,11 @@ vec2 ccos(in vec2 z){
     return 0.5 * w;
 }
 
-vec2 csin(in vec2 z){
+vec2 csin(in vec2 z) {
     vec2 w = cexp( cmul( z, I) ) - cexp( cmul( z, -1.0*I) );
+    if(isnan(w.x)||isnan(w.y)) {
+        return vec2(0.,0.);
+    }
     return 0.5 * cmul( w, -1.0*I );
 }
 
@@ -174,6 +179,9 @@ vec2 ctet(vec2 a,int b)     // a^^b
     return G;
 }
 
+vec2 casinh(vec2 z) {
+    return cln(z+csqrt(cmul(z,z)+vec2(1.,0)));
+}
 //githib usr: hughsk
 vec3 hsv2rgb(vec3 c) {
   vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
@@ -197,6 +205,13 @@ vec2 iabs(in vec2 a) {
 float logBase(float x,float b) {
     return log(x)/log(b);
 }
+float ln(float a) {
+    return logBase(a,2.718281828459045235360287471352);
+}
+float asinhBase(float x, float base) {
+    return ln(x+sqrt(x*x+1.))/ln(base);
+}
+
 //--PLECCATIVE LIBRARY--//
 struct plecc {
     //sign "real": {+,-,|}  plohn: {+,η,μ,-,-η,-μ,|η,|μ}
@@ -369,8 +384,8 @@ void main() {
             escapeFlag = true;
         }
     }
-    float escape = float(escapeIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
-    float maxEscape = float(maxIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
+    float escape = float(escapeIter)-logBase(log(cmag(z)<1.?1.001:cmag(z))/log(escapeR),functionPower);
+    float maxEscape = float(maxIter)-logBase(log(cmag(z)<1.?1.001:cmag(z))/log(escapeR),functionPower);
     float escapeRatio = pow(escape/maxEscape,16.);
     if (isnan(escapeRatio)) {escapeRatio = 0.;}
     fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-escapeRatio)),1.0);
@@ -397,5 +412,11 @@ void main() {
     }
     if (renderMode == 1) {
         fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
+    }
+    if (isinf(z.x) || isinf(z.y)/* || isnan(pow(escape/float(maxEscape),16.0))*/) {
+       //  fragColor = vec4(1.,0.,1.,1.);
+    }
+    if (isinf(escapeRatio)) {
+        fragColor = vec4(0.,1.,1.,1.);
     }
 }

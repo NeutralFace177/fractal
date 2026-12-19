@@ -12,13 +12,56 @@
    <canvas class="canvas" height="320" id="juliaCanvas" width="480">
    </canvas>
    <div id="codeInput" style="display:none">
-    <textarea class="codeInput" id="formulaInput">vec2 zn = cpow(z,1.45+cmag(c))+c;</textarea>
-    <button class="codeInput" id="compileCustomFormula">
+    <textarea class="codeInput" id="formulaInput">zn = cpow(z,1.45+cmag(c))+c;
+functionPower=1.45+cmag(c);</textarea>
+    <button id="compileCustomFormula">
      Compile
     </button>
+    <!--<button id="customFormulaHelpBtn">Help</button>-->
+    <div id="customFormulaHelp">
+        <p>The code here will be inserted inside of a GLSL function that is called to update z to the next iteration. functionPower should be set to the highest power of z for proper color smoothing</p>
+        <pre class="codeBlock"><code>vec2 func(vec2 z,vec2 c,in float functionPower) {
+    vec2 zn = vec2(0,0);
+    //your code
+    return zn;
+}</code></pre>
+    </div>
+    <div style="margin-top: 5px;">
+        <b style="font-size: large;">Functions:</b>
+        <button id="collapseFunctionButton"><img class="collapseBtnImg" src="https://cdn-icons-png.flaticon.com/512/60/60781.png"></button>
+        <div class="codeInput" id="functionList">
+            vec2 cmul(vec2 z, vec2 w)
+            <br>vec2 cdiv(vec2 z, vec2 w)
+            <br>vec2 cpow(vec2 z, float a)
+            <br>vec2 cpow(vec2 z, vec2 a)
+            <br>vec2 abs(vec2 z)
+            <br>vec2 rabs(vec2 z) //ℜ|z|+ℑ(z)
+            <br>vec2 iabs(vec2 z) //ℜ(z)+ℑ|z|
+            <br>vec2 cconj(vec2 z)
+            <br>float carg(vec2 z)
+            <br>float cmag(vec2 z)
+            <br>float cmag2(vec2 z) //dot product
+            <br>vec2 cexp(vec2 z)
+            <br>vec2 clog(vec2 z) //probably base10
+            <br>vec2 cln(vec2 z)
+            <br>vec2 csqrt(vec2 z)
+            <br>vec2 ccos(vec2 z)
+            <br>vec2 csin(vec2 z)
+            <br>vec2 ctan(vec2 z)
+            <br>vec2 casin(vec2 z)
+            <br>vec2 cacos(vec2 z)
+            <br>vec2 catan(vec2 z)
+            <br>vec2 ccosh(vec2 z)
+            <br>vec2 csinh(vec2 z)
+            <br>vec2 ctanh(vec2 z)
+            <br>vec2 collatz_map(vec2 z)
+            <br>vec2 ctet(vec2 a, int b)
+            <br>vec2 mandelFunction(vec2 z, vec2 c, int formulaIndex, in float formulaPower) //function with all built in fractals
+        </div>
+    </div>
    </div>
   </div>
-  <br/>
+  <div id="mainDesc">
   <select id="fractalSelector">
    <option value="0">
     Mandelbrot
@@ -105,7 +148,7 @@
   Scroll to zoom, Click+Drag to 'region' zoom (topleft --&gt; bottomright). region zoom fixes aspect ratio
   <br/>
   hold alt to set julia set coordinate, while not in julia mode move mouse over main canvas
-  <br>
+  <br/>
   in julia mode move mouse over mini canvas.
   <i>
    <b>
@@ -114,6 +157,9 @@
   </i>
   <br/>
   -- be careful with zooming too fast
+  </div>
+
+
   <div data-shader="#version 300 es
   precision mediump float;out vec4 fragColor;void main() {fragColor = vec4(1.0,1.0,1.0,0.5);}" id="selectFragShader">
   </div>
@@ -144,11 +190,13 @@ float cmag2(in vec2 z) {
     return dot(z,z);
 }
 
-//modified from original to deal with dot(z,z)=inf
+//modified from original to deal with dot(z,z)=inf or nan
 float cmag(in vec2 z) {
     float tmp = dot(z,z);
     if (isinf(tmp)) {
         tmp = pow(10.,38.);
+    } else if (isnan(tmp)) {
+        tmp = 0.;
     }
     return sqrt(tmp);
 }
@@ -185,8 +233,11 @@ vec2 ccos(in vec2 z){
     return 0.5 * w;
 }
 
-vec2 csin(in vec2 z){
+vec2 csin(in vec2 z) {
     vec2 w = cexp( cmul( z, I) ) - cexp( cmul( z, -1.0*I) );
+    if(isnan(w.x)||isnan(w.y)) {
+        return vec2(0.,0.);
+    }
     return 0.5 * cmul( w, -1.0*I );
 }
 
@@ -296,6 +347,9 @@ vec2 ctet(vec2 a,int b)     // a^^b
     return G;
 }
 
+vec2 casinh(vec2 z) {
+    return cln(z+csqrt(cmul(z,z)+vec2(1.,0)));
+}
 //githib usr: hughsk
 vec3 hsv2rgb(vec3 c) {
   vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
@@ -319,6 +373,13 @@ vec2 iabs(in vec2 a) {
 float logBase(float x,float b) {
     return log(x)/log(b);
 }
+float ln(float a) {
+    return logBase(a,2.718281828459045235360287471352);
+}
+float asinhBase(float x, float base) {
+    return ln(x+sqrt(x*x+1.))/ln(base);
+}
+
 //--PLECCATIVE LIBRARY--//
 struct plecc {
     //sign &quot;real&quot;: {+,-,|}  plohn: {+,η,μ,-,-η,-μ,|η,|μ}
@@ -493,8 +554,8 @@ void main() {
             escapeFlag = true;
         }
     }
-    float escape = float(escapeIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
-    float maxEscape = float(maxIter)-logBase(log(cmag(z))/log(escapeR),functionPower);
+    float escape = float(escapeIter)-logBase(log(cmag(z)&lt;1.?1.001:cmag(z))/log(escapeR),functionPower);
+    float maxEscape = float(maxIter)-logBase(log(cmag(z)&lt;1.?1.001:cmag(z))/log(escapeR),functionPower);
     float escapeRatio = pow(escape/maxEscape,16.);
     if (isnan(escapeRatio)) {escapeRatio = 0.;}
     fragColor = vec4(hsv2rgb(vec3(escape/45.0,1.0,1.0-escapeRatio)),1.0);
@@ -521,6 +582,12 @@ void main() {
     }
     if (renderMode == 1) {
         fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
+    }
+    if (isinf(z.x) || isinf(z.y)/* || isnan(pow(escape/float(maxEscape),16.0))*/) {
+       // fragColor = vec4(1.,0.,1.,1.);
+    }
+    if (isinf(escapeRatio)) {
+        fragColor = vec4(0.,1.,1.,1.);
     }
 }" id="fragShader">
   </div>

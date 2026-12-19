@@ -431,6 +431,8 @@ var juliaCoord = new vec2(-1,-0.5);
 var power = 2.;
 var iters = 512;
 var colSelect = 0;
+
+var functionListDisplayed = false;
 main();
  
 function DataStruct(region,viewport,juliaCoord,iterations,escapeR,fractalType) {
@@ -570,6 +572,19 @@ function main() {
       updateGL1();
       updateGL2();
     });
+    document.getElementById("functionList").style = "display:none;";
+    document.getElementById('collapseFunctionButton').addEventListener('click', function(e) {
+      var btn = e.currentTarget;
+      if (functionListDisplayed) {
+        document.getElementById("functionList").style = "display:none;";
+        functionListDisplayed = false;
+        btn.querySelector(".collapseBtnImg").style = "transform: rotate(-90deg);";
+      } else {
+        document.getElementById("functionList").style = "display:auto;";
+        functionListDisplayed = true;
+        btn.querySelector(".collapseBtnImg").style = "transform: rotate(0deg);";
+      }
+    });
     juliaCanvas.addEventListener('mousemove', function(evt) {
       if (evt.altKey && juliaMode) {
         var mousePos = getMousePos(juliaCanvas, evt);
@@ -612,7 +627,7 @@ function main() {
     },false);
     
     var compileCustomFuncShader = function(){
-      customGLSL = "bool customFunction=true;\nvec2 mandelFunction(vec2 z, vec2 c, out float functionPower) {" + document.getElementById("formulaInput").value+";return zn;}";
+      customGLSL = "bool customFunction=true;\nvec2 mandelFunction(vec2 z, vec2 c, out float functionPower) {vec2 zn = vec2(0,0);" + document.getElementById("formulaInput").value+";return zn;}";
       programCustom = setupProgram(gl,vertSource,fragHeader+customGLSL+fragSource);
       programJuliaCustom = setupProgram(gl2,vertSource,fragHeader+customGLSL+fragSource);
       updateGL1();
