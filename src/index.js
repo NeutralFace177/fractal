@@ -424,7 +424,7 @@ var zoom;
 var position;
 var nRegionP1 = new vec2(0,0);
 var tempMousePos;
-var fractalType = 200;
+var fractalType = 0;
 var mouseDown = false;
 var fractalSelector;
 var juliaCoord = new vec2(-1,-0.5);
