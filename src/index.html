@@ -20,7 +20,7 @@ functionPower=1.45+cmag(c);</textarea>
     <!--<button id="customFormulaHelpBtn">Help</button>-->
     <div id="customFormulaHelp">
         <p>The code here will be inserted inside of a GLSL function that is called to update z to the next iteration. functionPower should be set to the highest power of z for proper color smoothing</p>
-        <pre class="codeBlock"><code>vec2 func(vec2 z,vec2 c,in float functionPower) {
+        <pre class="codeBlock"><code>vec2 func(vec2 z,vec2 c,out float functionPower) {
     vec2 zn = vec2(0,0);
     //your code
     return zn;
