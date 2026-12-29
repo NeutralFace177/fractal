@@ -19,147 +19,177 @@ functionPower=1.45+cmag(c);</textarea>
     </button>
     <!--<button id="customFormulaHelpBtn">Help</button>-->
     <div id="customFormulaHelp">
-        <p>The code here will be inserted inside of a GLSL function that is called to update z to the next iteration. functionPower should be set to the highest power of z for proper color smoothing</p>
-        <pre class="codeBlock"><code>vec2 func(vec2 z,vec2 c,out float functionPower) {
+     <p>
+      The code here will be inserted inside of a GLSL function that is called to update z to the next iteration. functionPower should be set to the highest power of z for proper color smoothing
+     </p>
+     <pre class="codeBlock"><code>vec2 func(vec2 z,vec2 c,out float functionPower) {
     vec2 zn = vec2(0,0);
     //your code
     return zn;
 }</code></pre>
     </div>
     <div style="margin-top: 5px;">
-        <b style="font-size: large;">Functions:</b>
-        <button id="collapseFunctionButton"><img class="collapseBtnImg" src="https://cdn-icons-png.flaticon.com/512/60/60781.png"></button>
-        <div class="codeInput" id="functionList">
-            vec2 cmul(vec2 z, vec2 w)
-            <br>vec2 cdiv(vec2 z, vec2 w)
-            <br>vec2 cpow(vec2 z, float a)
-            <br>vec2 cpow(vec2 z, vec2 a)
-            <br>vec2 abs(vec2 z)
-            <br>vec2 rabs(vec2 z) //ℜ|z|+ℑ(z)
-            <br>vec2 iabs(vec2 z) //ℜ(z)+ℑ|z|
-            <br>vec2 cconj(vec2 z)
-            <br>float carg(vec2 z)
-            <br>float cmag(vec2 z)
-            <br>float cmag2(vec2 z) //dot product
-            <br>vec2 cexp(vec2 z)
-            <br>vec2 clog(vec2 z) //probably base10
-            <br>vec2 cln(vec2 z)
-            <br>vec2 csqrt(vec2 z)
-            <br>vec2 ccos(vec2 z)
-            <br>vec2 csin(vec2 z)
-            <br>vec2 ctan(vec2 z)
-            <br>vec2 casin(vec2 z)
-            <br>vec2 cacos(vec2 z)
-            <br>vec2 catan(vec2 z)
-            <br>vec2 ccosh(vec2 z)
-            <br>vec2 csinh(vec2 z)
-            <br>vec2 ctanh(vec2 z)
-            <br>vec2 collatz_map(vec2 z)
-            <br>vec2 ctet(vec2 a, int b)
-            <br>vec2 mandelFunction(vec2 z, vec2 c, int formulaIndex, in float formulaPower) //function with all built in fractals
-        </div>
+     <b style="font-size: large;">
+      Functions:
+     </b>
+     <button id="collapseFunctionButton">
+      <img class="collapseBtnImg" src="https://cdn-icons-png.flaticon.com/512/60/60781.png"/>
+     </button>
+     <div class="codeInput" id="functionList">
+      vec2 cmul(vec2 z, vec2 w)
+      <br/>
+      vec2 cdiv(vec2 z, vec2 w)
+      <br/>
+      vec2 cpow(vec2 z, float a)
+      <br/>
+      vec2 cpow(vec2 z, vec2 a)
+      <br/>
+      vec2 abs(vec2 z)
+      <br/>
+      vec2 rabs(vec2 z) //ℜ|z|+ℑ(z)
+      <br/>
+      vec2 iabs(vec2 z) //ℜ(z)+ℑ|z|
+      <br/>
+      vec2 cconj(vec2 z)
+      <br/>
+      float carg(vec2 z)
+      <br/>
+      float cmag(vec2 z)
+      <br/>
+      float cmag2(vec2 z) //dot product
+      <br/>
+      vec2 cexp(vec2 z)
+      <br/>
+      vec2 clog(vec2 z) //probably base10
+      <br/>
+      vec2 cln(vec2 z)
+      <br/>
+      vec2 csqrt(vec2 z)
+      <br/>
+      vec2 ccos(vec2 z)
+      <br/>
+      vec2 csin(vec2 z)
+      <br/>
+      vec2 ctan(vec2 z)
+      <br/>
+      vec2 casin(vec2 z)
+      <br/>
+      vec2 cacos(vec2 z)
+      <br/>
+      vec2 catan(vec2 z)
+      <br/>
+      vec2 ccosh(vec2 z)
+      <br/>
+      vec2 csinh(vec2 z)
+      <br/>
+      vec2 ctanh(vec2 z)
+      <br/>
+      vec2 collatz_map(vec2 z)
+      <br/>
+      vec2 ctet(vec2 a, int b)
+      <br/>
+      vec2 mandelFunction(vec2 z, vec2 c, int formulaIndex, in float formulaPower) //function with all built in fractals
+     </div>
     </div>
    </div>
   </div>
   <div id="mainDesc">
-  <select id="fractalSelector">
-   <option value="0">
-    Mandelbrot
-   </option>
-   <option value="1">
-    Burning Ship
-   </option>
-   <option value="2">
-    Celtic
-   </option>
-   <option value="3">
-    Buffalo
-   </option>
-   <option value="4">
-    Mandelbar/Tricorn
-   </option>
-   <option value="5">
-    Perp Mandelbrot
-   </option>
-   <option value="6">
-    Perp Burning Ship
-   </option>
-   <option value="7">
-    Perp Celtic
-   </option>
-   <option value="8">
-    Perp Buffalo
-   </option>
-   <option value="9">
-    Perp Mandelbar
-   </option>
-   <option value="10">
-    Celtic Mandelbar
-   </option>
-   <option value="11">
-    Inverted Mandelbrot
-   </option>
-   <optgroup label="Cob Creations">
-    <option value="12">
-     MandelCircle
+   <select id="fractalSelector">
+    <option value="0">
+     Mandelbrot
     </option>
-    <option value="13">
-     Webcorn
+    <option value="1">
+     Burning Ship
     </option>
-    <option value="15">
-     MandelCoral
+    <option value="2">
+     Celtic
     </option>
-    <option value="17">
-     Snailbrot
+    <option value="3">
+     Buffalo
     </option>
-   </optgroup>
-   <option value="14">
-    z^2+z+c
-   </option>
-   <option value="16">
-    Newton (z^power+1)
-   </option>
-   <optgroup label="Customizable">
-    <option value="-1">
-     Custom Formula
+    <option value="4">
+     Mandelbar/Tricorn
     </option>
-   </optgroup>
-  </select>
-  <input id="juliaToggle" type="checkbox"/>
-  Julia Mode | Power:
-  <input id="powerInput" type="number" value="2"/>
-  Iter:
-  <input id="iterationInput" type="number" value="512"/>
-  Coloring:
-  <select id="colorSelect">
-   <option value="0">
-    Escape
-   </option>
-   <option value="1">
-    Domain
-   </option>
-   <option value="2">
-    Both
-   </option>
-  </select>
-  <div id="coordting" style="text-align:right;display:flex;white-space: pre">
-   Z: C:
+    <option value="5">
+     Perp Mandelbrot
+    </option>
+    <option value="6">
+     Perp Burning Ship
+    </option>
+    <option value="7">
+     Perp Celtic
+    </option>
+    <option value="8">
+     Perp Buffalo
+    </option>
+    <option value="9">
+     Perp Mandelbar
+    </option>
+    <option value="10">
+     Celtic Mandelbar
+    </option>
+    <option value="11">
+     Inverted Mandelbrot
+    </option>
+    <optgroup label="Cob Creations">
+     <option value="12">
+      MandelCircle
+     </option>
+     <option value="13">
+      Webcorn
+     </option>
+     <option value="15">
+      MandelCoral
+     </option>
+     <option value="17">
+      Snailbrot
+     </option>
+    </optgroup>
+    <option value="14">
+     z^2+z+c
+    </option>
+    <option value="16">
+     Newton (z^power+1)
+    </option>
+    <optgroup label="Customizable">
+     <option value="-1">
+      Custom Formula
+     </option>
+    </optgroup>
+   </select>
+   <input id="juliaToggle" type="checkbox"/>
+   Julia Mode | Power:
+   <input id="powerInput" type="number" value="2"/>
+   Iter:
+   <input id="iterationInput" type="number" value="512"/>
+   Coloring:
+   <select id="colorSelect">
+    <option value="0">
+     Escape
+    </option>
+    <option value="1">
+     Domain
+    </option>
+    <option value="2">
+     Both
+    </option>
+   </select>
+   <div id="coordting" style="text-align:right;display:flex;white-space: pre">
+    Z: C:
+   </div>
+   Scroll to zoom, Click+Drag to 'region' zoom (topleft --&gt; bottomright). region zoom fixes aspect ratio
+   <br/>
+   hold alt to set julia set coordinate, while not in julia mode move mouse over main canvas
+   <br/>
+   in julia mode move mouse over mini canvas.
+   <i>
+    <b>
+     use domain color for newton fractal and pow≥3
+    </b>
+   </i>
+   <br/>
+   -- be careful with zooming too fast
   </div>
-  Scroll to zoom, Click+Drag to 'region' zoom (topleft --&gt; bottomright). region zoom fixes aspect ratio
-  <br/>
-  hold alt to set julia set coordinate, while not in julia mode move mouse over main canvas
-  <br/>
-  in julia mode move mouse over mini canvas.
-  <i>
-   <b>
-    use domain color for newton fractal and pow≥3
-   </b>
-  </i>
-  <br/>
-  -- be careful with zooming too fast
-  </div>
-
-
   <div data-shader="#version 300 es
   precision mediump float;out vec4 fragColor;void main() {fragColor = vec4(1.0,1.0,1.0,0.5);}" id="selectFragShader">
   </div>
@@ -457,6 +487,7 @@ vec2 mandelFunction(vec2 z, vec2 c, int index, out float functionPower) {
     vec2 zP = cpow(z,power);
     vec2 perp = cconj(rabs(z));
     vec2 zOut;
+    functionPower=power;
     switch (index) {
         case 0:
             zOut = zP + c;
@@ -584,7 +615,7 @@ void main() {
         fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
     }
     if (isinf(z.x) || isinf(z.y)/* || isnan(pow(escape/float(maxEscape),16.0))*/) {
-       // fragColor = vec4(1.,0.,1.,1.);
+       //  fragColor = vec4(1.,0.,1.,1.);
     }
     if (isinf(escapeRatio)) {
         fragColor = vec4(0.,1.,1.,1.);

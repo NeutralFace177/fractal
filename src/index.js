@@ -508,9 +508,15 @@ function main() {
     }
     canvas.addEventListener('wheel', function (evt) {
       var midpoint = region.xy.add(region.zw).divC(2);
-      var zoom = evt.deltaY/100.;
+      //console.log(evt.deltaMode);
+      var zoom = evt.deltaY;
+      if (evt.deltaMode == 0) {
+        zoom /= 1666.666667;
+      } else if  (evt.deltaMode == 1) {
+        zoom /= 100.;
+      }
       var mousePos = getMousePos(canvas, evt);
-      var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+      var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
       var mouseCoord = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
 
       var dist1 = region.xy.sub(midpoint);
@@ -519,8 +525,8 @@ function main() {
       var zoomCoeff1 = vec2.ONE().sub(mouseCoord.sub(midpoint).div(dist1));
       var zoomCoeff2 = vec2.ONE().sub(mouseCoord.sub(midpoint).div(dist2));
 
-      console.log("d1:" + dist1.x + ", " + dist1.y + "\nd2:" + dist2.x + ", " + dist2.y +
-      "\nc1:" + zoomCoeff1.x + ", " + zoomCoeff1.y + "\nc2:" + zoomCoeff2.x + ", " + zoomCoeff2.y + "\nzoom:" + zoom);
+      //console.log("d1:" + dist1.x + ", " + dist1.y + "\nd2:" + dist2.x + ", " + dist2.y +
+      //"\nc1:" + zoomCoeff1.x + ", " + zoomCoeff1.y + "\nc2:" + zoomCoeff2.x + ", " + zoomCoeff2.y + "\nzoom:" + zoom);
 
       region.set(new vec4(midpoint.add(dist1.mult(vec2.ONE().add(zoomCoeff1.multC(zoom))))
       ,midpoint.add(dist2.mult(vec2.ONE().add(zoomCoeff2.multC(zoom))))));
@@ -535,7 +541,8 @@ function main() {
     }
     canvas.addEventListener('mousemove', function(evt) {
       var mousePos = getMousePos(canvas, evt);
-      var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+      var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
+      console.log(nMousePos);
       var mouseCoords = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
       document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + " C:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
       if (mouseDown) {
@@ -588,7 +595,7 @@ function main() {
     juliaCanvas.addEventListener('mousemove', function(evt) {
       if (evt.altKey && juliaMode) {
         var mousePos = getMousePos(juliaCanvas, evt);
-        var nMousePos = new vec2(mousePos.x/juliaCanvas.width,(juliaCanvas.height - mousePos.y)/juliaCanvas.height);
+        var nMousePos = new vec2(mousePos.x/juliaCanvas.clientWidth,(juliaCanvas.clientHeight - mousePos.y)/juliaCanvas.clientHeight);
         juliaCoord = new vec2(4*nMousePos.x-2,4*nMousePos.y-2);
         updateGL1();
       }
@@ -601,7 +608,7 @@ function main() {
     });
     canvas.addEventListener('mousedown', function(evt) {
         var mousePos = getMousePos(canvas, evt);
-        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+        var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
         nRegionP1 = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
         tempMousePos = nMousePos;
         //console.log('Mouse position: ' + nRegionP1.x + ',' + nRegionP1.y);
@@ -610,7 +617,7 @@ function main() {
     canvas.addEventListener('mouseup', function(evt) {
       mouseDown = false;
         var mousePos = getMousePos(canvas, evt);
-        var nMousePos = new vec2(mousePos.x/canvas.width,(canvas.height - mousePos.y)/canvas.height);
+        var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
         var nRegionP2 = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
         if (nRegionP1.x == nRegionP2.x && nRegionP1.y == nRegionP2.y) {
           return;
@@ -654,11 +661,11 @@ function main() {
     frag1Shader = createShader(gl, gl.FRAGMENT_SHADER, document.getElementById("selectFragShader").dataset.shader);
     program1 = createProgram(gl, vert1Shader, frag1Shader);
     gl.useProgram(program1);
-    posAttrLocation = gl.getAttribLocation(program1, "pos");
+    posAttrLocation = gl.getAttribLocation(progr1, "pos");
     posBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
-    
+    am
     //normal and julia canvas
     program = setupProgram(gl, vertSource, fragHeader+noCustomGLSL+fragSource);
     programJulia = setupProgram(gl2, vertSource, fragHeader+noCustomGLSL+fragSource);

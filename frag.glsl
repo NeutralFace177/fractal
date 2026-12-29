@@ -289,6 +289,7 @@ vec2 mandelFunction(vec2 z, vec2 c, int index, out float functionPower) {
     vec2 zP = cpow(z,power);
     vec2 perp = cconj(rabs(z));
     vec2 zOut;
+    functionPower=power;
     switch (index) {
         case 0:
             zOut = zP + c;
