@@ -542,7 +542,7 @@ function main() {
     canvas.addEventListener('mousemove', function(evt) {
       var mousePos = getMousePos(canvas, evt);
       var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
-      console.log(nMousePos);
+      //console.log(nMousePos);
       var mouseCoords = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
       document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + " C:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
       if (mouseDown) {
@@ -661,11 +661,11 @@ function main() {
     frag1Shader = createShader(gl, gl.FRAGMENT_SHADER, document.getElementById("selectFragShader").dataset.shader);
     program1 = createProgram(gl, vert1Shader, frag1Shader);
     gl.useProgram(program1);
-    posAttrLocation = gl.getAttribLocation(progr1, "pos");
+    posAttrLocation = gl.getAttribLocation(program1, "pos");
     posBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
-    am
+    
     //normal and julia canvas
     program = setupProgram(gl, vertSource, fragHeader+noCustomGLSL+fragSource);
     programJulia = setupProgram(gl2, vertSource, fragHeader+noCustomGLSL+fragSource);
