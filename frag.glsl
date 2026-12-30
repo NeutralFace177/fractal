@@ -2,12 +2,12 @@
 
 //
 //COMPLEX NUMBER 'library' FROM https://github.com/Quinn-With-Two-Ns/GLSL-Complex-Numbers/blob/master/src/complex.glsl
-//functions have been renamed for my convienece
+//functions have been renamed for my convienece, edits have been commented
 //
 precision highp float;
 
 #define M_PI 3.141592653589793238462643383279502
-// Define the imaginary unit, didn't use the standard i or j cause they areoften used in for loops
+// Define the imaginary unit, didn't use the standard i or j cause they are often used in for loops
 #define I vec2(0,1)
 
 vec2 cconj(in vec2 z) {
@@ -52,9 +52,35 @@ vec2 clog(in vec2 z){
     return vec2( log(cmag(z)), carg(z));
 }
 
-vec2 cpow(in vec2 z, float a) {
+//renamed so cpow can represent a smarter power func that preserves accuracy for int powers
+vec2 cpowExp(in vec2 z, float a) {
     return cexp(clog(z) * a );
 }
+
+///"smart" cpow
+vec2 cpowInt(vec2 z, int p) {
+    vec2 zOut = z;
+    for (int i = 0; i<32&&i<p-1;i++) {
+        zOut=cmul(zOut,z);
+    }
+    return zOut;
+}
+vec2 cpowInt(vec2 z, float pF) {
+    int p = int(pF);
+    vec2 zOut = z;
+    for (int i = 0; i<32&&i<p-1;i++) {
+        zOut=cmul(zOut,z);
+    }
+    return zOut;
+}
+vec2 cpow(in vec2 z, float p) {
+    if (p == floor(p) && p > 0. && p <32.) {
+        return cpowInt(z,int(p));
+    } else  {
+        return cpowExp(z,p);
+    }
+}
+///
 
 vec2 csqrt(in vec2 z){
     return cpow(z, 0.5);
@@ -307,7 +333,7 @@ vec2 mandelFunction(vec2 z, vec2 c, int index, out float functionPower) {
         case 4:
             //vec2 temp1 = vec2(z.x,-z.y);
             //z = cpow(temp1, power) + c;
-            zOut = cpow(cconj(z),power)+c;
+            zOut = cpow(cconj(z),power) + c;
             break;
         case 5:
             zOut = cpow(perp,power) + c;
@@ -413,6 +439,8 @@ void main() {
     }
     if (renderMode == 1) {
         fragColor = vec4(hsl2rgb(cpx2hsv(z)),1.0);
+    } else if (renderMode == 3) {
+        fragColor = vec4(hsl2rgb(cpx2hsvR(z)),1.0);
     }
     if (isinf(z.x) || isinf(z.y)/* || isnan(pow(escape/float(maxEscape),16.0))*/) {
        //  fragColor = vec4(1.,0.,1.,1.);

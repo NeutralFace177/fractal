@@ -446,8 +446,9 @@ function DataStruct(region,viewport,juliaCoord,iterations,escapeR,fractalType) {
 }
 
 function regionToZoomPos(region) {
-  return {"pos" : pos.set((region.x+region.z)/2,(region.y+region.w)/2)
-    , "zoom" : zoom = Math.sqrt((pos.x-region.x)**2+(pos.y-region.y)**2)};
+  var pos = new vec2((region.x+region.z)/2.0,(region.y+region.w)/2.0)
+  return {"pos" : pos
+    , "zoom" : (2.0*Math.SQRT2)/Math.sqrt((pos.x-region.x)**2.0+(pos.y-region.y)**2.0)};
 }
 
 function zoomPosToRegion(zoom, pos)  {
@@ -530,6 +531,11 @@ function main() {
 
       region.set(new vec4(midpoint.add(dist1.mult(vec2.ONE().add(zoomCoeff1.multC(zoom))))
       ,midpoint.add(dist2.mult(vec2.ONE().add(zoomCoeff2.multC(zoom))))));
+
+      var poszoom = regionToZoomPos(region);
+
+      document.getElementById("positionting").innerHTML = "\tPos: " + poszoom.pos.x.toFixed(7) + " + " + poszoom.pos.y.toFixed(7) + "i" + " Zoom:" + poszoom.zoom.toExponential(3);
+
       updateGL1();
     });
     function getMousePos(canvas, evt) {
@@ -544,7 +550,7 @@ function main() {
       var nMousePos = new vec2(mousePos.x/canvas.clientWidth,(canvas.clientHeight - mousePos.y)/canvas.clientHeight);
       //console.log(nMousePos);
       var mouseCoords = (region.zw.sub(region.xy)).mult(nMousePos).add(region.xy);
-      document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(3) + " + " + mouseCoords.y.toFixed(3) + "i" + " C:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
+      document.getElementById("coordting").innerHTML = "\tZ: " + mouseCoords.x.toFixed(7) + " + " + mouseCoords.y.toFixed(7) + "i" + " C:" + juliaCoord.x.toFixed(3) + " + " + juliaCoord.y.toFixed(3) + "i";
       if (mouseDown) {
         var tempP1 = new vec2();
         var tempP2 = new vec2();
